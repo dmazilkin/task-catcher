@@ -7,7 +7,9 @@ authors = [
     { name = "Dmitrii Mazilkin", email = "dim.mazilkin@gmail.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "telethon>=1.46.0",
+]
 
 [project.scripts]
 task-catcher = "task_catcher:main"
