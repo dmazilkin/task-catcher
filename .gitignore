@@ -14,4 +14,3 @@ wheels/
 # Session & local DB files
 *.session*
 *.db*
-*
