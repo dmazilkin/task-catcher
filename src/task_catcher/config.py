@@ -11,6 +11,12 @@ class Settings:
     db_path: Path
 
 
+@dataclass(frozen=True)
+class DispatcherSettings:
+    db_path: Path
+    poll_interval: float
+
+
 def load_env(path: Path | None = None) -> None:
     if path is None:
         cwd_env = Path.cwd() / ".env"
@@ -37,3 +43,10 @@ def load_settings(require_chats: bool = False) -> Settings:
         raise SystemExit("CHATS пуст")
     db_path = Path(os.environ.get("DB_PATH", "task_catcher.db"))
     return Settings(api_id=api_id, api_hash=api_hash, chats=chats, db_path=db_path)
+
+
+def load_dispatcher_settings() -> DispatcherSettings:
+    load_env()
+    db_path = Path(os.environ.get("DB_PATH", "task_catcher.db"))
+    poll_interval = float(os.environ.get("POLL_INTERVAL", "1.0"))
+    return DispatcherSettings(db_path=db_path, poll_interval=poll_interval)
