@@ -1,52 +1,41 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# src/task_catcher/config.py → корень проекта.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
 
 @dataclass(frozen=True)
-class Settings:
+class Config:
     api_id: int
-    api_hash: str
-    chats: list[int]
+    api_hash: str = field(repr=False)
+    chats: tuple[int, ...]
     db_path: Path
-
-
-@dataclass(frozen=True)
-class DispatcherSettings:
-    db_path: Path
+    log_dir: Path
     poll_interval: float
+    # Корень проекта агента (uv run agentic-harness запускается оттуда).
+    # Нужен только dispatcher, поэтому не обязателен для listener.
+    agent_dir: Path | None
+    agent_timeout: float
+
+    def __post_init__(self) -> None:
+        if not self.chats:
+            raise ValueError("CHATS пуст")
 
 
-def load_env(path: Path | None = None) -> None:
-    if path is None:
-        cwd_env = Path.cwd() / ".env"
-        path = cwd_env if cwd_env.is_file() else Path(__file__).resolve().parents[2] / ".env"
-    if not path.is_file():
-        return
-    for raw_line in path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip().strip("'\"")
-        os.environ.setdefault(key, value)
-
-
-def load_settings(require_chats: bool = False) -> Settings:
-    load_env()
-    api_id = int(os.environ["API_ID"])
-    api_hash = os.environ["API_HASH"]
-    raw_chats = os.environ.get("CHATS", "")
-    chats = [int(x) for x in raw_chats.split(",") if x.strip()]
-    if require_chats and not chats:
-        raise SystemExit("CHATS пуст")
-    db_path = Path(os.environ.get("DB_PATH", "task_catcher.db"))
-    return Settings(api_id=api_id, api_hash=api_hash, chats=chats, db_path=db_path)
-
-
-def load_dispatcher_settings() -> DispatcherSettings:
-    load_env()
-    db_path = Path(os.environ.get("DB_PATH", "task_catcher.db"))
-    poll_interval = float(os.environ.get("POLL_INTERVAL", "1.0"))
-    return DispatcherSettings(db_path=db_path, poll_interval=poll_interval)
+CONFIG = Config(
+    api_id=int(os.environ["API_ID"]),
+    api_hash=os.environ["API_HASH"],
+    chats=tuple(int(x) for x in os.environ["CHATS"].split(",") if x.strip()),
+    # Относительные пути считаются от корня проекта, абсолютные берутся как есть.
+    db_path=PROJECT_ROOT / os.environ.get("DB_PATH", "task_catcher.db"),
+    log_dir=PROJECT_ROOT / os.environ.get("LOG_DIR", "logs"),
+    poll_interval=float(os.environ.get("POLL_INTERVAL", "1.0")),
+    agent_dir=Path(os.environ["AGENT_DIR"]) if os.environ.get("AGENT_DIR") else None,
+    agent_timeout=float(os.environ.get("AGENT_TIMEOUT", "600")),
+)

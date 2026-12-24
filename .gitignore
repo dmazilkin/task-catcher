@@ -14,3 +14,8 @@ wheels/
 # Session & local DB files
 *.session*
 *.db*
+# Logs (содержат тексты сообщений)
+logs/
+# Локальные заметки
+AGENTS.md
+PLAN.md
